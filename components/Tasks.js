@@ -1,36 +1,30 @@
 "use client";
+// Tasks section: three focused views behind one segmented control (Tasks, Daily routine, Monthly & weekly).
 import { useState } from "react";
-import { Card, CountUp, Ic, I } from "./ui";
-import { LISTS } from "../lib/config";
-import TaskRow from "./TaskRow";
+import "../styles/tasks.css";
+import TaskList from "./TaskList";
 import Routines from "./Routines";
 import Periodic from "./Periodic";
+import { ago } from "../lib/config";
+import { sum } from "../lib/helpers";
+import { doneCount } from "../lib/periodic";
 
 export default function Tasks({ s, a }) {
-  const [text, setText] = useState(""), [list, setList] = useState("Buy"), [dueD, setDue] = useState(""), [fl, setFl] = useState("All");
-  const done = s.tasks.filter((t) => t.done).length, tot = s.tasks.length, p = tot ? Math.round(done / tot * 100) : 0;
-  const shown = s.tasks.filter((t) => (fl === "All" ? true : fl === "Done" ? t.done : t.list === fl && !t.done));
-  const add = (e) => { e.preventDefault(); if (!text.trim()) return; a.addTask({ text: text.trim(), list, due: dueD }); setText(""); setDue(""); };
+  const [tab, setTab] = useState("tasks"), T = ago(0);
+  const open = s.tasks.filter((t) => !t.done).length;
+  const rDone = s.routines.filter((r) => (s.routineLog[T]?.[r.id] || 0) >= (r.target || 1)).length;
+  const need = sum(s.periodic.map((r) => r.count)), got = sum(s.periodic.map((r) => Math.min(doneCount(s, r, T), r.count)));
+  const TABS = [["tasks", "Tasks", open || ""], ["routine", "Daily routine", s.routines.length ? rDone + "/" + s.routines.length : ""], ["periodic", "Monthly & weekly", need ? got + "/" + need : ""]];
+  const idx = TABS.findIndex((x) => x[0] === tab);
   return (
-    <div className="g">
-      <Card className="s4" i={0}><h3>Progress</h3><div className="big"><CountUp value={done} /><em> / {tot}</em></div><div className="bar"><i style={{ width: p + "%" }} /></div><small className="mu">{p}% of tasks done</small></Card>
-      <Card className="s8" i={1}>
-        <h3>New task</h3>
-        <form className="addrow" onSubmit={add}>
-          <input aria-label="Task" placeholder="What needs doing?" value={text} onChange={(e) => setText(e.target.value)} />
-          <select aria-label="List" value={list} onChange={(e) => setList(e.target.value)}>{LISTS.map((l) => <option key={l}>{l}</option>)}</select>
-          <input aria-label="Due date" type="date" value={dueD} onChange={(e) => setDue(e.target.value)} />
-          <button className="white"><Ic d={I.plus} s={16} /> Add</button>
-        </form>
-      </Card>
-      <Routines s={s} a={a} i={2} />
-      <Periodic s={s} a={a} i={3} />
-      <Card className="s12" i={4}>
-        <h3>One-off tasks</h3>
-        <div className="chips">{["All", ...LISTS, "Done"].map((f) => <button key={f} className={"chip" + (fl === f ? " on" : "")} onClick={() => setFl(f)}>{f}</button>)}</div>
-        {shown.map((t, i) => <TaskRow key={t.id} t={t} a={a} i={i} />)}
-        {!shown.length && <p className="empty">Nothing here yet.</p>}
-      </Card>
+    <div className="tk">
+      <div className="tk-tabs" role="tablist" aria-label="Task views" style={{ "--n": TABS.length, "--i": idx }}>
+        <i className="tk-ind" />
+        {TABS.map(([k, l, b]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{b !== "" && <em>{b}</em>}</button>)}
+      </div>
+      <div key={tab} className="tk-body">
+        {tab === "tasks" ? <TaskList s={s} a={a} /> : tab === "routine" ? <Routines s={s} a={a} /> : <Periodic s={s} a={a} />}
+      </div>
     </div>
   );
 }
