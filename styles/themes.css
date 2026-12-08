@@ -1,11 +1,46 @@
-/* Theme variables + Halcyon daylight studio tokens (zero pink/rose) */
+/* Binary Monochrome Themes (Dark default, Light optional) + Non-Pink Aurora Glass */
 :root{
-  --ac:#ff7a1a;--ac2:#ffb36b;--acr:255 122 26;--acd:#7a3a1a;--on:#fff;--bgd:#16120f;
-  --f1:rgba(100,88,84,.78);--f2:rgba(52,44,42,.82);--f3:rgba(30,24,22,.88);
-  --hc-bg:#ffffff;--hc-surf:#f8f9fc;--hc-surf2:#f1f3f8;--hc-line:#e4e7ec;
-  --hc-ink:#111318;--hc-muted:#525866;--hc-soft:#8a92a2;
-  --hc-sky:#a5d8ff;--hc-lav:#c4b5fd;--hc-sand:#fed7aa;--hc-danger:#dc2626;
+  --ac:#ffffff;
+  --ac2:#e2e8f0;
+  --acr:255 255 255;
+  --acd:#334155;
+  --on:#0b0d12;
+  --bgd:#090b10;
+  --tx:#f8fafc;
+  --mu:#94a3b8;
+  --ln:rgba(255,255,255,.11);
+  --card-bg:rgba(255,255,255,.055);
+  --card-hover:rgba(255,255,255,.085);
+  --field-bg:rgba(255,255,255,.06);
+  --nav-bg:rgba(12,15,22,.72);
+  --f1:rgba(255,255,255,.07);
+  --f2:rgba(255,255,255,.035);
+  --f3:rgba(10,12,18,.78);
+  --aur1:rgba(253,230,138,.22);
+  --aur2:rgba(226,232,240,.20);
+  --aur3:rgba(196,181,253,.18);
+  --scheme:dark;
 }
-:root[data-theme="lime"]{--ac:#a3e635;--ac2:#d9f99d;--acr:163 230 53;--acd:#3f6212;--on:#10200a;--bgd:#0e120b;--f1:rgba(78,90,70,.78);--f2:rgba(40,48,36,.82);--f3:rgba(21,27,18,.88)}
-:root[data-theme="ocean"]{--ac:#22d3ee;--ac2:#a5f3fc;--acr:34 211 238;--acd:#0e4a5a;--on:#04222b;--bgd:#0a1216;--f1:rgba(66,86,96,.78);--f2:rgba(34,46,54,.82);--f3:rgba(18,26,31,.88)}
-:root[data-theme="violet"]{--ac:#a78bfa;--ac2:#ddd6fe;--acr:167 139 250;--acd:#4c2a8a;--on:#1b1033;--bgd:#110e18;--f1:rgba(88,78,104,.78);--f2:rgba(46,40,58,.82);--f3:rgba(26,22,34,.88)}
+
+:root[data-theme="light"]{
+  --ac:#111318;
+  --ac2:#334155;
+  --acr:17 19 24;
+  --acd:#cbd5e1;
+  --on:#ffffff;
+  --bgd:#f4f5f7;
+  --tx:#111318;
+  --mu:#525866;
+  --ln:rgba(17,19,24,.09);
+  --card-bg:rgba(255,255,255,.78);
+  --card-hover:rgba(255,255,255,.94);
+  --field-bg:rgba(17,19,24,.045);
+  --nav-bg:rgba(255,255,255,.76);
+  --f1:rgba(255,255,255,.82);
+  --f2:rgba(255,255,255,.68);
+  --f3:rgba(248,249,252,.86);
+  --aur1:rgba(253,230,138,.48);
+  --aur2:rgba(226,232,240,.65);
+  --aur3:rgba(221,214,254,.42);
+  --scheme:light;
+}
