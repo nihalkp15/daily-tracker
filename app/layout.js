@@ -1,4 +1,3 @@
-import { Outfit } from "next/font/google";
 import "../styles/themes.css";
 import "../styles/base.css";
 import "../styles/components.css";
@@ -6,7 +5,6 @@ import "../styles/modules.css";
 import "../styles/responsive.css";
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const font = Outfit({ subsets: ["latin"], weight: ["300", "400", "500", "600"] });
 
 export const metadata = {
   title: "Daily Tracker",
@@ -24,10 +22,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" />
         {process.env.NODE_ENV === "production" && <meta httpEquiv="Content-Security-Policy" content={csp} />}
       </head>
-      <body className={font.className}>{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

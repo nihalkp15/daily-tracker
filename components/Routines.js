@@ -45,9 +45,9 @@ export default function Routines({ s, a }) {
 
   return (
     <div className="tk-card">
-      <Head done={n} total={tot} label="done today" empty="Daily actions that repeat every day.">
+      <Head done={n} total={tot} label="done" empty="Daily habits that repeat every day.">
         <button className="tk-link pri" onClick={() => setEdit("new")}>+ Add</button>
-        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Reorder"}</button>}
+        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Edit"}</button>}
       </Head>
 
       {edit === "new" && <Form onSave={(v) => { a.add("routines", v); setEdit(null); }} onCancel={() => setEdit(null)} />}
@@ -57,30 +57,37 @@ export default function Routines({ s, a }) {
       ) : (
         <div className={"tk-row" + (done(r, T) ? " done" : "")} key={r.id} style={{ "--d": Math.min(k, 8) }}>
           <button className="tk-chk" onClick={() => toggle(r)} aria-label={(done(r, T) ? "Mark not done: " : "Mark done: ") + r.text}>
-            <Ic d={I.check} s={14} />
+            <Ic d={I.check} s={13} />
           </button>
           <div className="tk-main">
             <div className="tk-txt static">{r.text}</div>
-            <div className="tk-meta">
-              {r.time && <span className="tk-time-badge">by {r.time}</span>}
-              {r.target ? <span>{val(r, T)} of {r.target} {r.unit}</span> : null}
-            </div>
+            {(r.time || r.target) && (
+              <div className="tk-meta">
+                {r.time && <span className="tk-time">by {r.time}</span>}
+                {r.time && r.target && <i className="tk-sep-dot">·</i>}
+                {r.target ? <span>{val(r, T)} / {r.target} {r.unit}</span> : null}
+              </div>
+            )}
             {r.target ? <div className="tk-mini"><i style={{ width: Math.min(100, val(r, T) / r.target * 100) + "%" }} /></div> : null}
           </div>
+
           {!mode && r.target ? (
-            <div className="tk-step">
-              <button onClick={() => bump(r, -stepOf(r))} aria-label={"Decrease " + r.text}>−</button>
-              <button onClick={() => bump(r, stepOf(r))} aria-label={"Increase " + r.text}>+</button>
+            <div className="tk-stepper">
+              <button type="button" onClick={() => bump(r, -stepOf(r))} aria-label={"Decrease " + r.text}>−</button>
+              <i />
+              <button type="button" onClick={() => bump(r, stepOf(r))} aria-label={"Increase " + r.text}>+</button>
             </div>
           ) : null}
+
           {!mode && <div className="tk-dots" title="Last 7 days">{D.map((d) => <i key={d} className={done(r, d) ? "on" : ""} />)}</div>}
+
           {mode && (
             <div className="tk-order">
               <button type="button" className="tk-btn" disabled={k === 0} onClick={() => a.moveRoutine(r.id, -1)} aria-label={"Move up " + r.text}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6" /></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6" /></svg>
               </button>
               <button type="button" className="tk-btn" disabled={k === tot - 1} onClick={() => a.moveRoutine(r.id, 1)} aria-label={"Move down " + r.text}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               <button type="button" className="tk-x show" onClick={() => setEdit(r.id)} aria-label={"Edit " + r.text}>
                 <Ic d={I.edit} s={15} />

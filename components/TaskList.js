@@ -9,9 +9,7 @@ function fmtTime(hhmm) {
   const [hStr, mStr] = hhmm.split(":");
   const h = Number(hStr);
   if (Number.isNaN(h)) return hhmm;
-  const suf = h >= 12 ? "PM" : "AM";
-  const h12 = h % 12 || 12;
-  return `${h12}:${mStr} ${suf}`;
+  return `${h % 12 || 12}:${mStr} ${h >= 12 ? "PM" : "AM"}`;
 }
 
 const byChrono = (x, y) => {
@@ -56,7 +54,7 @@ export default function TaskList({ s, a }) {
   const tick = (t) => {
     if (t.done) return a.toggle(t.id);
     setLeaving(t.id);
-    setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 240);
+    setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 220);
   };
 
   const startEdit = (t) => {
@@ -81,7 +79,7 @@ export default function TaskList({ s, a }) {
     return (
       <div className={"tk-row" + (t.done ? " done" : "") + (leaving === t.id ? " leave" : "") + (edit === t.id ? " editing" : "")} key={t.id} style={{ "--d": Math.min(i, 8) }}>
         <button className="tk-chk" onClick={() => tick(t)} aria-label={(t.done ? "Mark not done: " : "Mark done: ") + t.text}>
-          <Ic d={I.check} s={14} />
+          <Ic d={I.check} s={13} />
         </button>
         <div className="tk-main">
           {edit === t.id ? (
@@ -100,7 +98,7 @@ export default function TaskList({ s, a }) {
                 </select>
                 <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Edit date" />
                 <input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Edit time" />
-                {draft.time && <button type="button" className="tk-pill" onClick={() => setDraft({ ...draft, time: "" })}>Anytime</button>}
+                {draft.time && <button type="button" className="tk-chip" onClick={() => setDraft({ ...draft, time: "" })}>Anytime</button>}
                 <button type="button" className="tk-link pri" onClick={() => saveEdit(t)}>Save</button>
                 <button type="button" className="tk-link" onClick={() => setEdit(null)}>Cancel</button>
               </div>
@@ -110,11 +108,12 @@ export default function TaskList({ s, a }) {
               <button className="tk-txt" onClick={() => startEdit(t)}>{t.text}</button>
               <div className="tk-meta">
                 <span className="tk-tag" data-list={t.list}>{t.list}</span>
-                {dd && !t.done && <span className={"tk-due " + dd[1]}>{dd[0]}</span>}
+                {dd && !t.done && <><i className="tk-sep-dot">·</i><span className={"tk-due " + dd[1]}>{dd[0]}</span></>}
                 {!t.done && (
-                  t.time
-                    ? <span className="tk-time-badge">{fmtTime(t.time)}</span>
-                    : <span className="tk-anytime">Anytime</span>
+                  <>
+                    <i className="tk-sep-dot">·</i>
+                    {t.time ? <span className="tk-time">{fmtTime(t.time)}</span> : <span className="tk-anytime">Anytime</span>}
+                  </>
                 )}
               </div>
             </>
@@ -122,7 +121,7 @@ export default function TaskList({ s, a }) {
         </div>
         {edit !== t.id && (
           <button className="tk-x" onClick={() => a.delTask(t.id)} aria-label={"Delete " + t.text}>
-            <Ic d={I.x} s={16} />
+            <Ic d={I.x} s={15} />
           </button>
         )}
       </div>
@@ -133,42 +132,47 @@ export default function TaskList({ s, a }) {
     <div className="tk-stack">
       <form className="tk-card tk-add" onSubmit={add}>
         <div className="tk-in">
-          <input aria-label="New task" placeholder="Add a task…" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
-          <button className="tk-plus" aria-label="Add task"><Ic d={I.plus} s={20} /></button>
+          <input aria-label="New task" placeholder="New task…" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
+          <button className="tk-plus" aria-label="Add task"><Ic d={I.plus} s={18} /></button>
         </div>
 
-        <div className="tk-opt-grid">
-          <div className="tk-opts">
-            {LISTS.map((l) => (
-              <button type="button" key={l} className={"tk-pill" + (list === l ? " on" : "")} onClick={() => setList(l)}>
-                {l}
-              </button>
-            ))}
-          </div>
+        <div className="tk-strip" role="group" aria-label="List">
+          {LISTS.map((l) => (
+            <button type="button" key={l} className={"tk-chip" + (list === l ? " on" : "")} onClick={() => setList(l)}>
+              {l}
+            </button>
+          ))}
+        </div>
 
-          <div className="tk-opts">
-            {[["", "No date"], [T, "Today"], [TM, "Tomorrow"]].map(([v, l]) => (
-              <button type="button" key={l} className={"tk-pill" + (due === v ? " on" : "")} onClick={() => setDue(v)}>
-                {l}
-              </button>
-            ))}
-            <input type="date" className={"tk-date" + (custom ? " on" : "")} aria-label="Pick a due date" value={custom} onChange={(e) => setDue(e.target.value)} />
-            <label className={"tk-time-pick" + (time ? " on" : "")}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <span>{time ? fmtTime(time) : "Anytime"}</span>
-              <input type="time" aria-label="Pick a time" value={time} onChange={(e) => onTimeChange(e.target.value)} />
-            </label>
-            {time && (
-              <button type="button" className="tk-clear-time" onClick={() => setTime("")} aria-label="Clear time">×</button>
-            )}
-          </div>
+        <div className="tk-strip" role="group" aria-label="Schedule">
+          {[["", "No date"], [T, "Today"], [TM, "Tomorrow"]].map(([v, l]) => (
+            <button type="button" key={l} className={"tk-chip" + (due === v ? " on" : "")} onClick={() => setDue(v)}>
+              {l}
+            </button>
+          ))}
+          <label className={"tk-chip tk-picker" + (custom ? " on" : "")}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="3" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+            <span>{custom ? dl(custom) : "Date"}</span>
+            <input type="date" aria-label="Pick a due date" value={custom} onChange={(e) => setDue(e.target.value)} />
+          </label>
+          <label className={"tk-chip tk-picker" + (time ? " on time" : "")}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            <span>{time ? fmtTime(time) : "Anytime"}</span>
+            <input type="time" aria-label="Pick a time" value={time} onChange={(e) => onTimeChange(e.target.value)} />
+          </label>
+          {time && (
+            <button type="button" className="tk-clear" onClick={() => setTime("")} aria-label="Reset to Anytime">×</button>
+          )}
         </div>
       </form>
 
-      <div className="tk-filter" role="group" aria-label="Filter by list">
+      <div className="tk-strip tk-filters" role="group" aria-label="Filter by list">
         {["All", ...LISTS].map((f) => <button key={f} className={"tk-ft" + (flt === f ? " on" : "")} onClick={() => setFlt(f)}>{f}</button>)}
       </div>
 
@@ -192,7 +196,7 @@ export default function TaskList({ s, a }) {
           <>
             <button className={"tk-done" + (showDone ? " open" : "")} onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
               <span>Completed · {done.length}</span>
-              <Ic d={I.next} s={16} />
+              <Ic d={I.next} s={15} />
             </button>
             {showDone && (
               <div className="tk-completed">
