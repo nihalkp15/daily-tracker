@@ -1,42 +1,124 @@
 "use client";
-// One-off tasks: quick add, grouped by due date, tap the circle to complete, tap the text to edit.
 import { useState } from "react";
 import { Ic, I } from "./ui";
 import { LISTS, ago } from "../lib/config";
 import { dl } from "../lib/helpers";
 
+function fmtTime(hhmm) {
+  if (!hhmm) return "";
+  const [hStr, mStr] = hhmm.split(":");
+  const h = Number(hStr);
+  if (Number.isNaN(h)) return hhmm;
+  const suf = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 || 12;
+  return `${h12}:${mStr} ${suf}`;
+}
+
+const byChrono = (x, y) => {
+  if (x.due !== y.due) return (x.due || "9999").localeCompare(y.due || "9999");
+  if (x.time && y.time) return x.time.localeCompare(y.time);
+  if (x.time) return -1;
+  if (y.time) return 1;
+  return 0;
+};
+
 export default function TaskList({ s, a }) {
   const T = ago(0), TM = ago(-1);
-  const [text, setText] = useState(""), [list, setList] = useState("Buy"), [due, setDue] = useState(""), [flt, setFlt] = useState("All");
-  const [leaving, setLeaving] = useState(null), [edit, setEdit] = useState(null), [draft, setDraft] = useState(""), [showDone, setShowDone] = useState(false);
+  const [text, setText] = useState(""), [list, setList] = useState("Buy"), [due, setDue] = useState(""), [time, setTime] = useState(""), [flt, setFlt] = useState("All");
+  const [leaving, setLeaving] = useState(null), [edit, setEdit] = useState(null), [draft, setDraft] = useState({ text: "", due: "", time: "", list: "Buy" }), [showDone, setShowDone] = useState(false);
+
   const inList = (t) => flt === "All" || t.list === flt;
   const open = s.tasks.filter((t) => !t.done && inList(t)), done = s.tasks.filter((t) => t.done && inList(t));
+
   const groups = [
-    ["Overdue", open.filter((t) => t.due && t.due < T), "late"],
-    ["Today", open.filter((t) => t.due === T), ""],
-    ["Upcoming", open.filter((t) => t.due > T).sort((x, y) => x.due.localeCompare(y.due)), ""],
-    ["Anytime", open.filter((t) => !t.due), ""],
+    ["Overdue", open.filter((t) => t.due && t.due < T).sort(byChrono), "late"],
+    ["Today", open.filter((t) => t.due === T).sort(byChrono), ""],
+    ["Upcoming", open.filter((t) => t.due > T).sort(byChrono), ""],
+    ["Anytime", open.filter((t) => !t.due).sort(byChrono), ""],
   ].filter((g) => g[1].length);
+
   const all = s.tasks.length, doneAll = s.tasks.filter((t) => t.done).length;
 
-  const add = (e) => { e.preventDefault(); if (!text.trim()) return; a.addTask({ text: text.trim(), list, due }); setText(""); setDue(""); };
-  const tick = (t) => { if (t.done) return a.toggle(t.id); setLeaving(t.id); setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 280); };
-  const save = (t) => { const v = draft.trim(); if (v && v !== t.text) a.patch("tasks", t.id, { text: v }); setEdit(null); };
+  const onTimeChange = (val) => {
+    setTime(val);
+    if (val && !due) setDue(T); // picking a time without a date defaults to Today
+  };
+
+  const add = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    a.addTask({ text: text.trim(), list, due, time });
+    setText("");
+    setDue("");
+    setTime("");
+  };
+
+  const tick = (t) => {
+    if (t.done) return a.toggle(t.id);
+    setLeaving(t.id);
+    setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 280);
+  };
+
+  const startEdit = (t) => {
+    setEdit(t.id);
+    setDraft({ text: t.text, due: t.due || "", time: t.time || "", list: t.list || "Personal" });
+  };
+
+  const saveEdit = (t) => {
+    const v = draft.text.trim();
+    if (v) {
+      const nextDue = draft.time && !draft.due ? T : draft.due;
+      a.patch("tasks", t.id, { text: v, due: nextDue, time: draft.time, list: draft.list });
+    }
+    setEdit(null);
+  };
+
   const dueLabel = (t) => (!t.due ? null : t.due === T ? ["Today", "today"] : t.due === TM ? ["Tomorrow", ""] : t.due < T ? ["Overdue · " + dl(t.due), "late"] : [dl(t.due), ""]);
   const custom = due && due !== T && due !== TM ? due : "";
 
   const row = (t, i) => {
     const dd = dueLabel(t);
     return (
-      <div className={"tk-row" + (t.done ? " done" : "") + (leaving === t.id ? " leave" : "")} key={t.id} style={{ "--d": Math.min(i, 10) }}>
+      <div className={"tk-row" + (t.done ? " done" : "") + (leaving === t.id ? " leave" : "") + (edit === t.id ? " editing" : "")} key={t.id} style={{ "--d": Math.min(i, 10) }}>
         <button className="tk-chk" onClick={() => tick(t)} aria-label={(t.done ? "Mark not done: " : "Mark done: ") + t.text}><Ic d={I.check} s={14} /></button>
         <div className="tk-main">
-          {edit === t.id
-            ? <input className="tk-edit" autoFocus aria-label="Edit task" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => save(t)} onKeyDown={(e) => { if (e.key === "Enter") save(t); if (e.key === "Escape") setEdit(null); }} />
-            : <button className="tk-txt" onClick={() => { setEdit(t.id); setDraft(t.text); }}>{t.text}</button>}
-          <div className="tk-meta"><span className="tk-tag">{t.list}</span>{dd && !t.done && <span className={"tk-due " + dd[1]}>{dd[0]}</span>}</div>
+          {edit === t.id ? (
+            <div className="tk-edit-box">
+              <input
+                className="tk-edit"
+                autoFocus
+                aria-label="Edit task"
+                value={draft.text}
+                onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+                onKeyDown={(e) => { if (e.key === "Enter") saveEdit(t); if (e.key === "Escape") setEdit(null); }}
+              />
+              <div className="tk-edit-opts">
+                <select value={draft.list} onChange={(e) => setDraft({ ...draft, list: e.target.value })}>
+                  {LISTS.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+                <input type="date" value={draft.due} onChange={(e) => setDraft({ ...draft, due: e.target.value })} aria-label="Edit date" />
+                <input type="time" value={draft.time} onChange={(e) => setDraft({ ...draft, time: e.target.value })} aria-label="Edit time" />
+                {draft.time && <button type="button" className="tk-pill" onClick={() => setDraft({ ...draft, time: "" })}>Anytime</button>}
+                <button type="button" className="tk-link pri" onClick={() => saveEdit(t)}>Save</button>
+                <button type="button" className="tk-link" onClick={() => setEdit(null)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button className="tk-txt" onClick={() => startEdit(t)}>{t.text}</button>
+              <div className="tk-meta">
+                <span className="tk-tag">{t.list}</span>
+                {dd && !t.done && <span className={"tk-due " + dd[1]}>{dd[0]}</span>}
+                {!t.done && (
+                  t.time
+                    ? <span className="tk-time-badge">{fmtTime(t.time)}</span>
+                    : <span className="tk-anytime">Anytime</span>
+                )}
+              </div>
+            </>
+          )}
         </div>
-        <button className="tk-x" onClick={() => a.delTask(t.id)} aria-label={"Delete " + t.text}><Ic d={I.x} s={15} /></button>
+        {edit !== t.id && <button className="tk-x" onClick={() => a.delTask(t.id)} aria-label={"Delete " + t.text}><Ic d={I.x} s={15} /></button>}
       </div>
     );
   };
@@ -45,7 +127,7 @@ export default function TaskList({ s, a }) {
     <div className="tk-stack">
       <form className="tk-card tk-add" onSubmit={add}>
         <div className="tk-in">
-          <input aria-label="New task" placeholder="Add a task" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
+          <input aria-label="New task" placeholder="Add a task…" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
           <button className="tk-plus" aria-label="Add task"><Ic d={I.plus} s={20} /></button>
         </div>
         <div className="tk-opts">
@@ -53,6 +135,14 @@ export default function TaskList({ s, a }) {
           <span className="tk-sep" />
           {[["", "No date"], [T, "Today"], [TM, "Tomorrow"]].map(([v, l]) => <button type="button" key={l} className={"tk-pill" + (due === v ? " on" : "")} onClick={() => setDue(v)}>{l}</button>)}
           <input type="date" className={"tk-date" + (custom ? " on" : "")} aria-label="Pick a due date" value={custom} onChange={(e) => setDue(e.target.value)} />
+          <span className="tk-sep" />
+          <label className={"tk-time-pick" + (time ? " on" : "")} title="Optional task time (leave empty for Anytime)">
+            <span>{time ? fmtTime(time) : "Anytime"}</span>
+            <input type="time" aria-label="Pick a time" value={time} onChange={(e) => onTimeChange(e.target.value)} />
+          </label>
+          {time && (
+            <button type="button" className="tk-clear-time" onClick={() => setTime("")} aria-label="Clear time to Anytime">×</button>
+          )}
         </div>
       </form>
 

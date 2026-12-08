@@ -1,5 +1,4 @@
 "use client";
-// Daily routine: repeats every day. Tap to complete, use +/- for targets. "Edit" reveals edit and delete.
 import { useState } from "react";
 import { Ic, I } from "./ui";
 import { Head } from "./TkParts";
@@ -11,14 +10,27 @@ const stepOf = (r) => (r.target <= 5 ? 0.5 : 1);
 function Form({ init, onSave, onCancel, onDelete }) {
   const [f, setF] = useState({ text: "", time: "", target: "", unit: "", ...init });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const go = (e) => { e.preventDefault(); if (!f.text.trim()) return; onSave({ text: f.text.trim(), time: f.time || "", target: f.target === "" || f.target == null ? null : Number(f.target), unit: (f.unit || "").trim() }); };
+  const go = (e) => {
+    e.preventDefault();
+    if (!f.text.trim()) return;
+    onSave({
+      text: f.text.trim(),
+      time: f.time || "",
+      target: f.target === "" || f.target == null ? null : Number(f.target),
+      unit: (f.unit || "").trim(),
+    });
+  };
   return (
     <form className="tk-form" onSubmit={go}>
       <label className="wide">Action<input value={f.text} onChange={set("text")} placeholder="e.g. Drink water" autoFocus /></label>
       <label>By time<input type="time" value={f.time || ""} onChange={set("time")} /></label>
       <label>Daily target<input type="number" min="0" step="0.5" value={f.target ?? ""} onChange={set("target")} placeholder="optional" /></label>
       <label>Unit<input value={f.unit || ""} onChange={set("unit")} placeholder="L, min" /></label>
-      <div className="tk-fa"><button className="tk-link pri">Save</button><button type="button" className="tk-link" onClick={onCancel}>Cancel</button>{onDelete && <button type="button" className="tk-link danger" onClick={onDelete}>Delete</button>}</div>
+      <div className="tk-fa">
+        <button className="tk-link pri">Save</button>
+        <button type="button" className="tk-link" onClick={onCancel}>Cancel</button>
+        {onDelete && <button type="button" className="tk-link danger" onClick={onDelete}>Delete</button>}
+      </div>
     </form>
   );
 }
@@ -30,13 +42,16 @@ export default function Routines({ s, a }) {
   const put = (r, v) => a.setLog("routineLog", T, r.id, Math.max(0, +v.toFixed(1)));
   const bump = (r, dlt) => put(r, val(r, T) + dlt);
   const toggle = (r) => put(r, done(r, T) ? 0 : r.target || 1);
+
   return (
     <div className="tk-card">
       <Head done={n} total={tot} label="done today" empty="Daily actions that repeat every day.">
         <button className="tk-link pri" onClick={() => setEdit("new")}>+ Add</button>
-        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Edit"}</button>}
+        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Reorder & Edit"}</button>}
       </Head>
+
       {edit === "new" && <Form onSave={(v) => { a.add("routines", v); setEdit(null); }} onCancel={() => setEdit(null)} />}
+
       {s.routines.map((r, k) => edit === r.id ? (
         <Form key={r.id} init={r} onSave={(v) => { a.patch("routines", r.id, v); setEdit(null); }} onCancel={() => setEdit(null)} onDelete={() => { a.del("routines", r.id); setEdit(null); }} />
       ) : (
@@ -44,14 +59,29 @@ export default function Routines({ s, a }) {
           <button className="tk-chk" onClick={() => toggle(r)} aria-label={(done(r, T) ? "Mark not done: " : "Mark done: ") + r.text}><Ic d={I.check} s={14} /></button>
           <div className="tk-main">
             <div className="tk-txt static">{r.text}</div>
-            <div className="tk-meta">{r.time && <span className="tk-tag">by {r.time}</span>}{r.target ? <span>{val(r, T)} of {r.target} {r.unit}</span> : null}</div>
+            <div className="tk-meta">
+              {r.time && <span className="tk-time-badge">by {r.time}</span>}
+              {r.target ? <span>{val(r, T)} of {r.target} {r.unit}</span> : null}
+            </div>
             {r.target ? <div className="tk-mini"><i style={{ width: Math.min(100, val(r, T) / r.target * 100) + "%" }} /></div> : null}
           </div>
-          {r.target ? <div className="tk-step"><button onClick={() => bump(r, -stepOf(r))} aria-label={"Decrease " + r.text}>−</button><button onClick={() => bump(r, stepOf(r))} aria-label={"Increase " + r.text}>+</button></div> : null}
-          <div className="tk-dots" title="Last 7 days">{D.map((d) => <i key={d} className={done(r, d) ? "on" : ""} />)}</div>
-          {mode && <button className="tk-x show" onClick={() => setEdit(r.id)} aria-label={"Edit " + r.text}><Ic d={I.edit} s={15} /></button>}
+          {!mode && r.target ? (
+            <div className="tk-step">
+              <button onClick={() => bump(r, -stepOf(r))} aria-label={"Decrease " + r.text}>−</button>
+              <button onClick={() => bump(r, stepOf(r))} aria-label={"Increase " + r.text}>+</button>
+            </div>
+          ) : null}
+          {!mode && <div className="tk-dots" title="Last 7 days">{D.map((d) => <i key={d} className={done(r, d) ? "on" : ""} />)}</div>}
+          {mode && (
+            <div className="tk-order">
+              <button type="button" className="tk-btn" disabled={k === 0} onClick={() => a.moveRoutine(r.id, -1)} aria-label={"Move up " + r.text}>↑</button>
+              <button type="button" className="tk-btn" disabled={k === tot - 1} onClick={() => a.moveRoutine(r.id, 1)} aria-label={"Move down " + r.text}>↓</button>
+              <button type="button" className="tk-x show" onClick={() => setEdit(r.id)} aria-label={"Edit " + r.text}><Ic d={I.edit} s={15} /></button>
+            </div>
+          )}
         </div>
       ))}
+
       {!tot && edit !== "new" && <p className="tk-empty">Try “Wake up by 8”, “Drink 3 L water” or “Take supplements”.</p>}
     </div>
   );
