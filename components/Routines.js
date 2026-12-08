@@ -47,7 +47,7 @@ export default function Routines({ s, a }) {
     <div className="tk-card">
       <Head done={n} total={tot} label="done today" empty="Daily actions that repeat every day.">
         <button className="tk-link pri" onClick={() => setEdit("new")}>+ Add</button>
-        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Reorder & Edit"}</button>}
+        {tot > 0 && <button className="tk-link" onClick={() => { setMode(!mode); setEdit(null); }}>{mode ? "Done" : "Reorder"}</button>}
       </Head>
 
       {edit === "new" && <Form onSave={(v) => { a.add("routines", v); setEdit(null); }} onCancel={() => setEdit(null)} />}
@@ -55,8 +55,10 @@ export default function Routines({ s, a }) {
       {s.routines.map((r, k) => edit === r.id ? (
         <Form key={r.id} init={r} onSave={(v) => { a.patch("routines", r.id, v); setEdit(null); }} onCancel={() => setEdit(null)} onDelete={() => { a.del("routines", r.id); setEdit(null); }} />
       ) : (
-        <div className={"tk-row" + (done(r, T) ? " done" : "")} key={r.id} style={{ "--d": Math.min(k, 10) }}>
-          <button className="tk-chk" onClick={() => toggle(r)} aria-label={(done(r, T) ? "Mark not done: " : "Mark done: ") + r.text}><Ic d={I.check} s={14} /></button>
+        <div className={"tk-row" + (done(r, T) ? " done" : "")} key={r.id} style={{ "--d": Math.min(k, 8) }}>
+          <button className="tk-chk" onClick={() => toggle(r)} aria-label={(done(r, T) ? "Mark not done: " : "Mark done: ") + r.text}>
+            <Ic d={I.check} s={14} />
+          </button>
           <div className="tk-main">
             <div className="tk-txt static">{r.text}</div>
             <div className="tk-meta">
@@ -74,9 +76,15 @@ export default function Routines({ s, a }) {
           {!mode && <div className="tk-dots" title="Last 7 days">{D.map((d) => <i key={d} className={done(r, d) ? "on" : ""} />)}</div>}
           {mode && (
             <div className="tk-order">
-              <button type="button" className="tk-btn" disabled={k === 0} onClick={() => a.moveRoutine(r.id, -1)} aria-label={"Move up " + r.text}>↑</button>
-              <button type="button" className="tk-btn" disabled={k === tot - 1} onClick={() => a.moveRoutine(r.id, 1)} aria-label={"Move down " + r.text}>↓</button>
-              <button type="button" className="tk-x show" onClick={() => setEdit(r.id)} aria-label={"Edit " + r.text}><Ic d={I.edit} s={15} /></button>
+              <button type="button" className="tk-btn" disabled={k === 0} onClick={() => a.moveRoutine(r.id, -1)} aria-label={"Move up " + r.text}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 15l-6-6-6 6" /></svg>
+              </button>
+              <button type="button" className="tk-btn" disabled={k === tot - 1} onClick={() => a.moveRoutine(r.id, 1)} aria-label={"Move down " + r.text}>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+              </button>
+              <button type="button" className="tk-x show" onClick={() => setEdit(r.id)} aria-label={"Edit " + r.text}>
+                <Ic d={I.edit} s={15} />
+              </button>
             </div>
           )}
         </div>

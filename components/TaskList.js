@@ -32,7 +32,7 @@ export default function TaskList({ s, a }) {
 
   const groups = [
     ["Overdue", open.filter((t) => t.due && t.due < T).sort(byChrono), "late"],
-    ["Today", open.filter((t) => t.due === T).sort(byChrono), ""],
+    ["Today", open.filter((t) => t.due === T).sort(byChrono), "today"],
     ["Upcoming", open.filter((t) => t.due > T).sort(byChrono), ""],
     ["Anytime", open.filter((t) => !t.due).sort(byChrono), ""],
   ].filter((g) => g[1].length);
@@ -41,7 +41,7 @@ export default function TaskList({ s, a }) {
 
   const onTimeChange = (val) => {
     setTime(val);
-    if (val && !due) setDue(T); // picking a time without a date defaults to Today
+    if (val && !due) setDue(T);
   };
 
   const add = (e) => {
@@ -56,7 +56,7 @@ export default function TaskList({ s, a }) {
   const tick = (t) => {
     if (t.done) return a.toggle(t.id);
     setLeaving(t.id);
-    setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 280);
+    setTimeout(() => { a.toggle(t.id); setLeaving(null); }, 240);
   };
 
   const startEdit = (t) => {
@@ -79,8 +79,10 @@ export default function TaskList({ s, a }) {
   const row = (t, i) => {
     const dd = dueLabel(t);
     return (
-      <div className={"tk-row" + (t.done ? " done" : "") + (leaving === t.id ? " leave" : "") + (edit === t.id ? " editing" : "")} key={t.id} style={{ "--d": Math.min(i, 10) }}>
-        <button className="tk-chk" onClick={() => tick(t)} aria-label={(t.done ? "Mark not done: " : "Mark done: ") + t.text}><Ic d={I.check} s={14} /></button>
+      <div className={"tk-row" + (t.done ? " done" : "") + (leaving === t.id ? " leave" : "") + (edit === t.id ? " editing" : "")} key={t.id} style={{ "--d": Math.min(i, 8) }}>
+        <button className="tk-chk" onClick={() => tick(t)} aria-label={(t.done ? "Mark not done: " : "Mark done: ") + t.text}>
+          <Ic d={I.check} s={14} />
+        </button>
         <div className="tk-main">
           {edit === t.id ? (
             <div className="tk-edit-box">
@@ -107,7 +109,7 @@ export default function TaskList({ s, a }) {
             <>
               <button className="tk-txt" onClick={() => startEdit(t)}>{t.text}</button>
               <div className="tk-meta">
-                <span className="tk-tag">{t.list}</span>
+                <span className="tk-tag" data-list={t.list}>{t.list}</span>
                 {dd && !t.done && <span className={"tk-due " + dd[1]}>{dd[0]}</span>}
                 {!t.done && (
                   t.time
@@ -118,7 +120,11 @@ export default function TaskList({ s, a }) {
             </>
           )}
         </div>
-        {edit !== t.id && <button className="tk-x" onClick={() => a.delTask(t.id)} aria-label={"Delete " + t.text}><Ic d={I.x} s={15} /></button>}
+        {edit !== t.id && (
+          <button className="tk-x" onClick={() => a.delTask(t.id)} aria-label={"Delete " + t.text}>
+            <Ic d={I.x} s={16} />
+          </button>
+        )}
       </div>
     );
   };
@@ -130,19 +136,35 @@ export default function TaskList({ s, a }) {
           <input aria-label="New task" placeholder="Add a task…" value={text} onChange={(e) => setText(e.target.value)} enterKeyHint="done" />
           <button className="tk-plus" aria-label="Add task"><Ic d={I.plus} s={20} /></button>
         </div>
-        <div className="tk-opts">
-          {LISTS.map((l) => <button type="button" key={l} className={"tk-pill" + (list === l ? " on" : "")} onClick={() => setList(l)} aria-label={"List: " + l}>{l}</button>)}
-          <span className="tk-sep" />
-          {[["", "No date"], [T, "Today"], [TM, "Tomorrow"]].map(([v, l]) => <button type="button" key={l} className={"tk-pill" + (due === v ? " on" : "")} onClick={() => setDue(v)}>{l}</button>)}
-          <input type="date" className={"tk-date" + (custom ? " on" : "")} aria-label="Pick a due date" value={custom} onChange={(e) => setDue(e.target.value)} />
-          <span className="tk-sep" />
-          <label className={"tk-time-pick" + (time ? " on" : "")} title="Optional task time (leave empty for Anytime)">
-            <span>{time ? fmtTime(time) : "Anytime"}</span>
-            <input type="time" aria-label="Pick a time" value={time} onChange={(e) => onTimeChange(e.target.value)} />
-          </label>
-          {time && (
-            <button type="button" className="tk-clear-time" onClick={() => setTime("")} aria-label="Clear time to Anytime">×</button>
-          )}
+
+        <div className="tk-opt-grid">
+          <div className="tk-opts">
+            {LISTS.map((l) => (
+              <button type="button" key={l} className={"tk-pill" + (list === l ? " on" : "")} onClick={() => setList(l)}>
+                {l}
+              </button>
+            ))}
+          </div>
+
+          <div className="tk-opts">
+            {[["", "No date"], [T, "Today"], [TM, "Tomorrow"]].map(([v, l]) => (
+              <button type="button" key={l} className={"tk-pill" + (due === v ? " on" : "")} onClick={() => setDue(v)}>
+                {l}
+              </button>
+            ))}
+            <input type="date" className={"tk-date" + (custom ? " on" : "")} aria-label="Pick a due date" value={custom} onChange={(e) => setDue(e.target.value)} />
+            <label className={"tk-time-pick" + (time ? " on" : "")}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              <span>{time ? fmtTime(time) : "Anytime"}</span>
+              <input type="time" aria-label="Pick a time" value={time} onChange={(e) => onTimeChange(e.target.value)} />
+            </label>
+            {time && (
+              <button type="button" className="tk-clear-time" onClick={() => setTime("")} aria-label="Clear time">×</button>
+            )}
+          </div>
         </div>
       </form>
 
@@ -151,15 +173,35 @@ export default function TaskList({ s, a }) {
       </div>
 
       <div className="tk-card">
-        <div className="tk-sum"><span><b>{s.tasks.filter((t) => !t.done).length}</b> open</span><span>{doneAll} of {all} done</span></div>
-        {groups.map(([title, items, cls]) => <div key={title}><div className={"tk-lab " + cls}>{title}<span>{items.length}</span></div>{items.map(row)}</div>)}
-        {!open.length && <p className="tk-empty">{all && !s.tasks.some((t) => !t.done) ? "All done. Nice work." : flt !== "All" && s.tasks.some((t) => !t.done) ? "Nothing in " + flt + "." : "Nothing here yet. Add your first task above."}</p>}
+        <div className="tk-sum">
+          <span><b>{s.tasks.filter((t) => !t.done).length}</b> open</span>
+          <span>{doneAll} of {all} done</span>
+        </div>
+        {groups.map(([title, items, cls]) => (
+          <div key={title}>
+            <div className={"tk-lab " + cls}>{title}<span>{items.length}</span></div>
+            {items.map(row)}
+          </div>
+        ))}
+        {!open.length && (
+          <p className="tk-empty">
+            {all && !s.tasks.some((t) => !t.done) ? "All clear." : flt !== "All" && s.tasks.some((t) => !t.done) ? "Nothing in " + flt + "." : "No tasks yet."}
+          </p>
+        )}
         {done.length > 0 && (
           <>
             <button className={"tk-done" + (showDone ? " open" : "")} onClick={() => setShowDone(!showDone)} aria-expanded={showDone}>
-              <span>Completed · {done.length}</span><Ic d={I.next} s={16} />
+              <span>Completed · {done.length}</span>
+              <Ic d={I.next} s={16} />
             </button>
-            {showDone && <div className="tk-completed">{done.map(row)}<button className="tk-link" onClick={() => confirm("Delete all completed tasks?") && done.forEach((t) => a.delTask(t.id))}>Clear completed</button></div>}
+            {showDone && (
+              <div className="tk-completed">
+                {done.map(row)}
+                <button className="tk-link" onClick={() => confirm("Delete all completed tasks?") && done.forEach((t) => a.delTask(t.id))}>
+                  Clear completed
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>
